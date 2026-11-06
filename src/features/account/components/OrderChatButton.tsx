@@ -11,6 +11,7 @@ import {
   orderChatsKey,
   sendOrderMessage,
 } from "@/features/shipments/api";
+import type { OrderChatSummary } from "@/features/shipments/types";
 import { formatOrderNumber } from "@/shared/utils/formatOrder";
 
 const Shell = styled.div<{ $tall?: boolean }>`
@@ -94,7 +95,6 @@ export function OrderChatThread({ orderId, tall = false, showHeading = true }: T
   const chat = useQuery({
     queryKey: orderChatKey(orderId),
     queryFn: () => fetchOrderChat(orderId),
-    refetchInterval: 4000,
   });
   const send = useMutation({
     mutationFn: (body: string) => sendOrderMessage(orderId, body),
@@ -110,6 +110,19 @@ export function OrderChatThread({ orderId, tall = false, showHeading = true }: T
 
   const messages = chat.data?.messages ?? [];
   const lastMessageId = messages.at(-1)?.id;
+  const readToken = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!chat.isSuccess) {
+      return;
+    }
+    const token = `${orderId}:${lastMessageId ?? "empty"}`;
+    if (readToken.current === token) {
+      return;
+    }
+    readToken.current = token;
+    void queryClient.invalidateQueries({ queryKey: orderChatsKey });
+  }, [chat.isSuccess, lastMessageId, orderId, queryClient]);
 
   useEffect(() => {
     const thread = threadRef.current;
@@ -182,12 +195,22 @@ type ButtonProps = {
 };
 
 export function OrderChatButton({ orderId, label = "Связь с грузоотправителем" }: ButtonProps) {
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const chat = useQuery({
     queryKey: orderChatKey(orderId),
     queryFn: () => fetchOrderChat(orderId),
     enabled: open,
   });
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    queryClient.setQueryData<OrderChatSummary[]>(orderChatsKey, (current) =>
+      current?.map((item) => (item.orderId === orderId ? { ...item, unread: 0 } : item)),
+    );
+  }, [open, orderId, queryClient]);
+
   const title = chat.data
     ? `${chat.data.peerName} · ${formatOrderNumber(chat.data.orderNumber)}`
     : "Чат по заказу";

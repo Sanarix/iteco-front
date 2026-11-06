@@ -10,6 +10,8 @@ import { assignmentNoticesKey, fetchAssignmentNotices } from "@/features/shipmen
 import { MatchedOrders } from "@/features/alerts/components/MatchedOrders";
 import { MyWatches } from "@/features/alerts/components/MyWatches";
 import { AccountChats } from "@/features/account/components/AccountChats";
+import { UnreadCount } from "@/features/account/components/UnreadCount";
+import { totalUnread, useOrderChats } from "@/features/account/useOrderChats";
 import { CreateShipmentForm } from "@/features/account/components/CreateShipmentForm";
 import { MyResponses } from "@/features/account/components/MyResponses";
 import { OwnedShipments } from "@/features/account/components/OwnedShipments";
@@ -54,6 +56,12 @@ const Actions = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
+`;
+
+const TabLabel = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 `;
 
 const SectionTitle = styled.h2`
@@ -111,6 +119,9 @@ export function AccountPage() {
     enabled: user?.role === "carrier",
     refetchInterval: 20_000,
   });
+  const chats = useOrderChats(Boolean(user));
+  const openChatId = tab === "chats" ? searchParams.get("chat") : null;
+  const unreadChats = totalUnread(chats.data, openChatId);
 
   useEffect(() => {
     if (isFetched && !user) {
@@ -186,7 +197,12 @@ export function AccountPage() {
             },
             {
               key: "chats",
-              label: "Чаты",
+              label: (
+                <TabLabel>
+                  Чаты
+                  <UnreadCount count={unreadChats} />
+                </TabLabel>
+              ),
               children: <AccountChats />,
             },
           ]}

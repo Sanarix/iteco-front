@@ -6,6 +6,9 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { UnreadCount } from "@/features/account/components/UnreadCount";
+import { useChatStream } from "@/features/account/useChatStream";
+import { totalUnread, useOrderChats } from "@/features/account/useOrderChats";
 import { NotificationBell } from "@/features/alerts/components/NotificationBell";
 import { useAuthSession, useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 
@@ -110,6 +113,29 @@ const AccountButton = styled.button<{ $active?: boolean }>`
   }
 `;
 
+const MenuRow = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const MenuButtonWrap = styled.span`
+  position: relative;
+  display: none;
+
+  @media (max-width: 768px) {
+    display: inline-flex;
+  }
+`;
+
+const FloatCount = styled.span`
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 1;
+  pointer-events: none;
+`;
+
 const MenuSection = styled.div`
   padding: 12px 8px 4px;
   color: ${({ theme }) => theme.colors.textMuted};
@@ -177,7 +203,7 @@ const MobileTools = styled.div`
 `;
 
 const MenuButton = styled.button`
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 40px;
@@ -187,10 +213,6 @@ const MenuButton = styled.button`
   background: ${({ theme }) => theme.colors.surface};
   color: ${({ theme }) => theme.colors.text};
   cursor: pointer;
-
-  @media (max-width: 768px) {
-    display: inline-flex;
-  }
 `;
 
 const Backdrop = styled.button`
@@ -271,6 +293,11 @@ export function SiteHeader() {
   const settingsActive = pathname.startsWith("/settings");
   const chatsActive = accountActive && searchParams.get("tab") === "chats";
   const shipmentsActive = accountActive && !chatsActive;
+  const openChatId = chatsActive ? searchParams.get("chat") : null;
+  const signedIn = Boolean(ready && user);
+  useChatStream(signedIn);
+  const chats = useOrderChats(signedIn);
+  const unreadChats = totalUnread(chats.data, openChatId);
 
   useEffect(() => {
     setOpen(false);
@@ -334,7 +361,14 @@ export function SiteHeader() {
                       },
                       {
                         key: "chats",
-                        label: <Link href="/account?tab=chats">Чаты</Link>,
+                        label: (
+                          <Link href="/account?tab=chats">
+                            <MenuRow>
+                              Чаты
+                              <UnreadCount count={unreadChats} />
+                            </MenuRow>
+                          </Link>
+                        ),
                       },
                     ],
                   }}
@@ -345,7 +379,10 @@ export function SiteHeader() {
                     type="button"
                     $active={accountActive || settingsActive}
                   >
-                    Личный кабинет
+                    <MenuRow>
+                      Личный кабинет
+                      <UnreadCount count={unreadChats} />
+                    </MenuRow>
                     <DownOutlined />
                   </AccountButton>
                 </Dropdown>
@@ -358,14 +395,25 @@ export function SiteHeader() {
           </Auth>
           <MobileTools>
             {ready && user ? <NotificationBell /> : null}
-            <MenuButton
-              type="button"
-              aria-label={open ? "Закрыть меню" : "Открыть меню"}
-              aria-expanded={open}
-              onClick={() => setOpen((value) => !value)}
-            >
-              {open ? <CloseOutlined /> : <MenuOutlined />}
-            </MenuButton>
+            <MenuButtonWrap>
+              <MenuButton
+                type="button"
+                aria-label={
+                  unreadChats > 0
+                    ? `${open ? "Закрыть меню" : "Открыть меню"}, непрочитанных в чатах: ${unreadChats}`
+                    : open
+                      ? "Закрыть меню"
+                      : "Открыть меню"
+                }
+                aria-expanded={open}
+                onClick={() => setOpen((value) => !value)}
+              >
+                {open ? <CloseOutlined /> : <MenuOutlined />}
+              </MenuButton>
+              <FloatCount>
+                <UnreadCount count={unreadChats} />
+              </FloatCount>
+            </MenuButtonWrap>
           </MobileTools>
         </Inner>
       </Bar>
@@ -389,7 +437,10 @@ export function SiteHeader() {
                   Мои перевозки
                 </MenuLink>
                 <MenuLink href="/account?tab=chats" $active={chatsActive} onClick={close}>
-                  Чаты
+                  <MenuRow>
+                    Чаты
+                    <UnreadCount count={unreadChats} />
+                  </MenuRow>
                 </MenuLink>
               </>
             ) : null}

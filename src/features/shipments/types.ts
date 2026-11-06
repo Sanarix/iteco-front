@@ -86,6 +86,7 @@ export type OrderChatSummary = {
   peerName: string;
   lastMessage: string | null;
   lastMessageAt: string | null;
+  unread: number;
 };
 
 export type CreateShipmentInput = {

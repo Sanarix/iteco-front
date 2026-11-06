@@ -1,11 +1,11 @@
 import axios from "axios";
 import { getToken } from "@/shared/auth/session";
 
-const baseURL =
+export const apiBaseUrl =
   process.env.NEXT_PUBLIC_API_URL ?? "https://iteco-back.vercel.app";
 
 export const apiClient = axios.create({
-  baseURL,
+  baseURL: apiBaseUrl,
   headers: { "Content-Type": "application/json" },
 });
 
