@@ -23,7 +23,7 @@ npm run dev
 
 Откройте [http://localhost:3000](http://localhost:3000).
 
-Адрес API задаётся в `NEXT_PUBLIC_API_URL` (локально — `.env.local`, на Vercel — переменная проекта). Пример есть в `.env.example`.
+Локально адрес API берётся из `NEXT_PUBLIC_API_URL` в `.env.local` (`http://localhost:4000`, пример в `.env.example`). Сборка на Vercel без этой переменной ходит на `https://iteco-back.vercel.app`.
 
 ## Уровни задания
 
