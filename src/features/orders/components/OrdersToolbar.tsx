@@ -3,6 +3,7 @@
 import { AppstoreOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import { Segmented } from "antd";
 import styled from "styled-components";
+import { AccountMenu } from "@/features/auth/components/AccountMenu";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   setViewMode,
@@ -29,6 +30,13 @@ const Meta = styled.span`
   color: ${({ theme }) => theme.colors.textSecondary};
 `;
 
+const Actions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+`;
+
 export function OrdersToolbar({ total }: { total: number }) {
   const dispatch = useAppDispatch();
   const viewMode = useAppSelector((state) => state.ordersUi.viewMode);
@@ -43,22 +51,25 @@ export function OrdersToolbar({ total }: { total: number }) {
             : "Нет заказов по выбранным фильтрам"}
         </Meta>
       </div>
-      <Segmented<ViewMode>
-        value={viewMode}
-        onChange={(value) => dispatch(setViewMode(value))}
-        options={[
-          {
-            label: "Список",
-            value: "list",
-            icon: <UnorderedListOutlined />,
-          },
-          {
-            label: "Карточки",
-            value: "grid",
-            icon: <AppstoreOutlined />,
-          },
-        ]}
-      />
+      <Actions>
+        <AccountMenu />
+        <Segmented<ViewMode>
+          value={viewMode}
+          onChange={(value) => dispatch(setViewMode(value))}
+          options={[
+            {
+              label: "Список",
+              value: "list",
+              icon: <UnorderedListOutlined />,
+            },
+            {
+              label: "Карточки",
+              value: "grid",
+              icon: <AppstoreOutlined />,
+            },
+          ]}
+        />
+      </Actions>
     </Bar>
   );
 }

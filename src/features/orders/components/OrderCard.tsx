@@ -99,7 +99,11 @@ export function OrderCard({ order }: Props) {
           <Price>{formatPrice(order.priceRub)}</Price>
           <Vat>НДС 20% {formatPrice(order.vatRub)}</Vat>
         </div>
-        <RespondButton orderNumber={order.orderNumber} variant="card" />
+        <RespondButton
+          orderId={order.id}
+          orderNumber={order.orderNumber}
+          variant="card"
+        />
       </Footer>
     </Card>
   );
