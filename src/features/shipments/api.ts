@@ -94,9 +94,40 @@ export async function fetchOrderChat(orderId: string): Promise<OrderChat> {
 export async function sendOrderMessage(
   orderId: string,
   body: string,
+  file?: File | null,
 ): Promise<OrderChatMessage> {
+  if (file) {
+    const form = new FormData();
+    form.append("body", body);
+    form.append("file", file, file.name);
+    const { data } = await apiClient.post<OrderChatMessage>(
+      `/orders/${orderId}/messages`,
+      form,
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+    return data;
+  }
   const { data } = await apiClient.post<OrderChatMessage>(`/orders/${orderId}/messages`, {
     body,
   });
   return data;
+}
+
+export async function downloadOrderFile(
+  orderId: string,
+  messageId: string,
+  fileName: string,
+): Promise<void> {
+  const response = await apiClient.get<Blob>(
+    `/orders/${orderId}/messages/${messageId}/file`,
+    { responseType: "blob" },
+  );
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }

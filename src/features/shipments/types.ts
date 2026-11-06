@@ -62,11 +62,19 @@ export type AssignmentNoticeList = {
   unread: number;
 };
 
+export type OrderChatFile = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+};
+
 export type OrderChatMessage = {
   id: string;
   body: string;
   createdAt: string;
   mine: boolean;
+  file: OrderChatFile | null;
 };
 
 export type OrderChat = {
