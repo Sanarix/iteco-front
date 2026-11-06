@@ -322,7 +322,7 @@ export function SiteHeader() {
                       },
                       {
                         key: "account",
-                        label: <Link href="/account">Кабинет</Link>,
+                        label: <Link href="/account">Мои перевозки</Link>,
                       },
                     ],
                   }}
@@ -345,7 +345,7 @@ export function SiteHeader() {
             ) : null}
           </Auth>
           <MobileTools>
-            {ready && user?.role === "carrier" ? <NotificationBell /> : null}
+            {ready && user ? <NotificationBell /> : null}
             <MenuButton
               type="button"
               aria-label={open ? "Закрыть меню" : "Открыть меню"}
@@ -374,7 +374,7 @@ export function SiteHeader() {
                   Настройки
                 </MenuLink>
                 <MenuLink href="/account" $active={accountActive}>
-                  Кабинет
+                  Мои перевозки
                 </MenuLink>
               </>
             ) : null}

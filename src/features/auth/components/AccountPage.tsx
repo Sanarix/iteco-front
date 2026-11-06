@@ -115,7 +115,7 @@ export function AccountPage() {
               </Button>
             </Actions>
             {showForm ? <CreateShipmentForm /> : null}
-            <OwnedShipments />
+            <OwnedShipments focusOrderId={searchParams.get("order")} />
           </Stack>
         </>
       ) : (

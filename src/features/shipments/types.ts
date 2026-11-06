@@ -1,7 +1,7 @@
 import type { Order } from "@/shared/types/order";
 
 export type ResponseStatus = "pending" | "accepted" | "declined";
-export type OrderStatus = "open" | "assigned";
+export type OrderStatus = "open" | "assigned" | "cancelled";
 
 export type CargoResponse = {
   id: string;
@@ -24,8 +24,26 @@ export type MyResponse = {
   orderNumber: string;
   fromLabel: string;
   toLabel: string;
+  orderStatus: OrderStatus;
   status: ResponseStatus;
   priceRub: number | null;
+};
+
+export type ResponseNotice = {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  fromLabel: string;
+  toLabel: string;
+  carrierName: string;
+  priceRub: number | null;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export type ResponseNoticeList = {
+  items: ResponseNotice[];
+  unread: number;
 };
 
 export type CreateShipmentInput = {
@@ -49,4 +67,5 @@ export const responseStatusLabel: Record<ResponseStatus, string> = {
 export const orderStatusLabel: Record<OrderStatus, string> = {
   open: "Ищет перевозчика",
   assigned: "Перевозчик выбран",
+  cancelled: "Снята",
 };

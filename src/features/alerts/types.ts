@@ -43,7 +43,7 @@ export type ShipmentNotification = {
   weightT: number;
   volumeM3: number;
   distanceKm: number;
-  status: "open" | "assigned";
+  status: "open" | "assigned" | "cancelled";
   readAt: string | null;
   createdAt: string;
 };

@@ -13,6 +13,12 @@ import {
 } from "@/features/alerts/api";
 import type { ShipmentNotification } from "@/features/alerts/types";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
+import {
+  fetchResponseNotices,
+  markOrderNoticesRead,
+  responseNoticesKey,
+} from "@/features/shipments/api";
+import type { ResponseNotice } from "@/features/shipments/types";
 import { formatOrderNumber, formatPrice } from "@/shared/utils/formatOrder";
 
 const BellButton = styled.button`
@@ -89,20 +95,28 @@ export function NotificationBell() {
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
   const [open, setOpen] = useState(false);
-  const query = useQuery({
+  const isCarrier = user?.role === "carrier";
+  const isShipper = user?.role === "shipper";
+  const carrierQuery = useQuery({
     queryKey: notificationsKey,
     queryFn: fetchNotifications,
-    enabled: user?.role === "carrier",
+    enabled: isCarrier,
+  });
+  const shipperQuery = useQuery({
+    queryKey: responseNoticesKey,
+    queryFn: fetchResponseNotices,
+    enabled: isShipper,
+    refetchInterval: 20_000,
   });
 
-  if (user?.role !== "carrier") {
+  if (!isCarrier && !isShipper) {
     return null;
   }
 
-  const unread = query.data?.unread ?? 0;
-  const items = query.data?.items ?? [];
+  const unread = (isShipper ? shipperQuery.data?.unread : carrierQuery.data?.unread) ?? 0;
+  const loading = isShipper ? shipperQuery.isLoading : carrierQuery.isLoading;
 
-  const openOrder = (item: ShipmentNotification) => {
+  const openCarrierOrder = (item: ShipmentNotification) => {
     setOpen(false);
     if (!item.readAt) {
       void markNotificationRead(item.id).finally(() => {
@@ -112,21 +126,54 @@ export function NotificationBell() {
     router.push(`/account?tab=matches&order=${item.orderId}`);
   };
 
+  const openShipperOrder = (item: ResponseNotice) => {
+    setOpen(false);
+    void markOrderNoticesRead(item.orderId).finally(() => {
+      void queryClient.invalidateQueries({ queryKey: responseNoticesKey });
+    });
+    router.push(`/account?order=${item.orderId}`);
+  };
+
+  const carrierItems = carrierQuery.data?.items ?? [];
+  const shipperItems = shipperQuery.data?.items ?? [];
+
   const content = (
     <Panel>
-      <Head>Заявки по подпискам</Head>
-      {query.isLoading ? <Empty>Загружаем…</Empty> : null}
-      {!query.isLoading && items.length === 0 ? (
-        <Empty>Пока нет заявок по вашим условиям.</Empty>
+      <Head>{isShipper ? "Отклики на перевозки" : "Заявки по подпискам"}</Head>
+      {loading ? <Empty>Загружаем…</Empty> : null}
+      {!loading && (isShipper ? shipperItems.length === 0 : carrierItems.length === 0) ? (
+        <Empty>
+          {isShipper ? "Пока нет откликов." : "Пока нет заявок по вашим условиям."}
+        </Empty>
       ) : null}
-      {items.length > 0 ? (
+      {isShipper && shipperItems.length > 0 ? (
         <List>
-          {items.slice(0, 8).map((item) => (
+          {shipperItems.slice(0, 8).map((item) => (
+            <Item
+              key={item.id}
+              type="button"
+              $unread={!item.readAt}
+              onClick={() => openShipperOrder(item)}
+            >
+              <ItemTitle>
+                {item.fromLabel} — {item.toLabel}
+              </ItemTitle>
+              <ItemMeta>
+                {item.carrierName} откликнулся
+                {item.priceRub ? ` · ${formatPrice(item.priceRub)}` : ""}
+              </ItemMeta>
+            </Item>
+          ))}
+        </List>
+      ) : null}
+      {isCarrier && carrierItems.length > 0 ? (
+        <List>
+          {carrierItems.slice(0, 8).map((item) => (
             <Item
               key={item.orderId}
               type="button"
               $unread={!item.readAt}
-              onClick={() => openOrder(item)}
+              onClick={() => openCarrierOrder(item)}
             >
               <ItemTitle>
                 {item.fromLabel} — {item.toLabel}

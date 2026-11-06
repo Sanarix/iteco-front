@@ -1,9 +1,22 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "antd";
+import { App, Button, Modal, Popconfirm } from "antd";
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
-import { acceptResponse, fetchOwnedOrders, ownedOrdersKey } from "@/features/shipments/api";
+import {
+  CreateShipmentForm,
+  shipmentToFormValues,
+} from "@/features/account/components/CreateShipmentForm";
+import { readApiError } from "@/features/auth/api/authApi";
+import {
+  acceptResponse,
+  cancelShipment,
+  fetchOwnedOrders,
+  markOrderNoticesRead,
+  ownedOrdersKey,
+  responseNoticesKey,
+} from "@/features/shipments/api";
 import {
   orderStatusLabel,
   responseStatusLabel,
@@ -17,17 +30,32 @@ const List = styled.div`
   gap: 12px;
 `;
 
-const Card = styled.article`
+const Card = styled.article<{ $inactive?: boolean; $focus?: boolean }>`
   padding: 16px 20px;
   background: ${({ theme }) => theme.colors.surface};
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  border: 1px solid
+    ${({ $focus, theme }) => ($focus ? theme.colors.accentBlue : theme.colors.border)};
   border-radius: ${({ theme }) => theme.radius.md};
   box-shadow: ${({ theme }) => theme.shadow.card};
+  opacity: ${({ $inactive }) => ($inactive ? 0.72 : 1)};
+`;
+
+const Head = styled.div`
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
 `;
 
 const Title = styled.div`
   font-size: 15px;
   font-weight: 600;
+`;
+
+const CardActions = styled.div`
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
 `;
 
 const Meta = styled.div`
@@ -75,8 +103,11 @@ const Empty = styled.div`
   color: ${({ theme }) => theme.colors.textSecondary};
 `;
 
-function ShipmentCard({ order }: { order: OwnedOrder }) {
+function ShipmentCard({ order, focused }: { order: OwnedOrder; focused: boolean }) {
+  const { message } = App.useApp();
   const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const inactive = order.status === "cancelled";
   const accept = useMutation({
     mutationFn: (responseId: string) => acceptResponse(order.id, responseId),
     onSuccess: async () => {
@@ -84,16 +115,51 @@ function ShipmentCard({ order }: { order: OwnedOrder }) {
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
+  const cancel = useMutation({
+    mutationFn: () => cancelShipment(order.id),
+    onSuccess: async () => {
+      message.success("Перевозка снята с публикации");
+      await queryClient.invalidateQueries({ queryKey: ownedOrdersKey });
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    },
+    onError: (error) => {
+      message.error(readApiError(error, "Не удалось удалить перевозку"));
+    },
+  });
 
   return (
-    <Card>
-      <Title>
-        {order.from.label} — {order.to.label}
-      </Title>
+    <Card id={`shipment-${order.id}`} $inactive={inactive} $focus={focused}>
+      <Head>
+        <Title>
+          {order.from.label} — {order.to.label}
+        </Title>
+        {inactive ? null : (
+          <CardActions>
+            {order.status === "open" ? (
+              <Button size="small" onClick={() => setEditing(true)}>
+                Изменить
+              </Button>
+            ) : null}
+            <Popconfirm
+              title="Удалить перевозку?"
+              description="Она пропадёт из заказов. Если на неё уже откликнулись, у перевозчика она останется в откликах и станет неактивной."
+              okText="Удалить"
+              cancelText="Оставить"
+              okButtonProps={{ danger: true }}
+              onConfirm={() => cancel.mutate()}
+            >
+              <Button size="small" danger loading={cancel.isPending}>
+                Удалить
+              </Button>
+            </Popconfirm>
+          </CardActions>
+        )}
+      </Head>
       <Meta>
         {formatOrderNumber(order.orderNumber)} · {order.cargoType} ·{" "}
         {formatPrice(order.priceRub)} · {orderStatusLabel[order.status]}
       </Meta>
+      {inactive ? <Meta>Скрыта из заказов</Meta> : null}
       {order.responses.length === 0 ? (
         <Meta>Откликов пока нет</Meta>
       ) : (
@@ -122,15 +188,54 @@ function ShipmentCard({ order }: { order: OwnedOrder }) {
           ))}
         </Responses>
       )}
+      <Modal
+        title="Редактирование перевозки"
+        open={editing}
+        footer={null}
+        width={920}
+        destroyOnHidden
+        onCancel={() => setEditing(false)}
+      >
+        <CreateShipmentForm
+          shipmentId={order.id}
+          initialValues={shipmentToFormValues(order)}
+          submitLabel="Сохранить"
+          plain
+          onDone={() => setEditing(false)}
+        />
+      </Modal>
     </Card>
   );
 }
 
-export function OwnedShipments() {
+export function OwnedShipments({ focusOrderId }: { focusOrderId?: string | null }) {
+  const queryClient = useQueryClient();
+  const marked = useRef(new Set<string>());
   const query = useQuery({
     queryKey: ownedOrdersKey,
     queryFn: fetchOwnedOrders,
   });
+
+  useEffect(() => {
+    if (!focusOrderId || !query.data) {
+      return;
+    }
+    document.getElementById(`shipment-${focusOrderId}`)?.scrollIntoView({
+      block: "center",
+    });
+  }, [focusOrderId, query.data]);
+
+  useEffect(() => {
+    if (!focusOrderId || marked.current.has(focusOrderId)) {
+      return;
+    }
+    marked.current.add(focusOrderId);
+    void markOrderNoticesRead(focusOrderId)
+      .then(() => queryClient.invalidateQueries({ queryKey: responseNoticesKey }))
+      .catch(() => {
+        marked.current.delete(focusOrderId);
+      });
+  }, [focusOrderId, queryClient]);
 
   if (query.isLoading) {
     return <Empty>Загружаем перевозки…</Empty>;
@@ -143,7 +248,7 @@ export function OwnedShipments() {
   return (
     <List>
       {query.data.map((order) => (
-        <ShipmentCard key={order.id} order={order} />
+        <ShipmentCard key={order.id} order={order} focused={order.id === focusOrderId} />
       ))}
     </List>
   );

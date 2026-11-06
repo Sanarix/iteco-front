@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
 import { fetchMyResponses, myResponsesKey } from "@/features/shipments/api";
-import { responseStatusLabel } from "@/features/shipments/types";
+import { responseStatusLabel, type MyResponse } from "@/features/shipments/types";
 import { formatOrderNumber, formatPrice } from "@/shared/utils/formatOrder";
 
 const List = styled.div`
@@ -12,12 +12,13 @@ const List = styled.div`
   gap: 12px;
 `;
 
-const Card = styled.article`
+const Card = styled.article<{ $inactive?: boolean }>`
   padding: 16px 20px;
   background: ${({ theme }) => theme.colors.surface};
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: ${({ theme }) => theme.radius.md};
   box-shadow: ${({ theme }) => theme.shadow.card};
+  opacity: ${({ $inactive }) => ($inactive ? 0.72 : 1)};
 `;
 
 const Title = styled.div`
@@ -30,6 +31,19 @@ const Meta = styled.div`
   font-size: 13px;
   color: ${({ theme }) => theme.colors.textSecondary};
 `;
+
+function responseCaption(response: MyResponse): { status: string; note?: string } {
+  if (response.orderStatus === "cancelled") {
+    return {
+      status: "Перевозка снята",
+      note:
+        response.status === "accepted"
+          ? "Вас выбирали, но грузоотправитель снял заявку."
+          : "Заявка неактивна и скрыта из заказов.",
+    };
+  }
+  return { status: responseStatusLabel[response.status] };
+}
 
 export function MyResponses() {
   const query = useQuery({
@@ -47,17 +61,21 @@ export function MyResponses() {
 
   return (
     <List>
-      {query.data.map((response) => (
-        <Card key={response.id}>
-          <Title>
-            {response.fromLabel} — {response.toLabel}
-          </Title>
-          <Meta>
-            {formatOrderNumber(response.orderNumber)} · {responseStatusLabel[response.status]}
-            {response.priceRub ? ` · ${formatPrice(response.priceRub)}` : ""}
-          </Meta>
-        </Card>
-      ))}
+      {query.data.map((response) => {
+        const caption = responseCaption(response);
+        return (
+          <Card key={response.id} $inactive={response.orderStatus === "cancelled"}>
+            <Title>
+              {response.fromLabel} — {response.toLabel}
+            </Title>
+            <Meta>
+              {formatOrderNumber(response.orderNumber)} · {caption.status}
+              {response.priceRub ? ` · ${formatPrice(response.priceRub)}` : ""}
+            </Meta>
+            {caption.note ? <Meta>{caption.note}</Meta> : null}
+          </Card>
+        );
+      })}
     </List>
   );
 }

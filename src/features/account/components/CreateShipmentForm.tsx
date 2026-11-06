@@ -8,15 +8,17 @@ import { useState } from "react";
 import styled from "styled-components";
 import * as Yup from "yup";
 import { readApiError } from "@/features/auth/api/authApi";
-import { createShipment, ownedOrdersKey } from "@/features/shipments/api";
+import { createShipment, ownedOrdersKey, updateShipment } from "@/features/shipments/api";
+import type { OwnedOrder } from "@/features/shipments/types";
 import { BODY_TYPES, CARGO_TYPES } from "@/shared/orders/catalog";
 
-const Panel = styled.section`
-  padding: 16px 20px;
-  background: ${({ theme }) => theme.colors.surface};
-  border: 1px solid ${({ theme }) => theme.colors.border};
+const Panel = styled.form<{ $plain?: boolean }>`
+  padding: ${({ $plain }) => ($plain ? "0" : "16px 20px")};
+  background: ${({ $plain, theme }) => ($plain ? "transparent" : theme.colors.surface)};
+  border: ${({ $plain, theme }) =>
+    $plain ? "0" : `1px solid ${theme.colors.border}`};
   border-radius: ${({ theme }) => theme.radius.lg};
-  box-shadow: ${({ theme }) => theme.shadow.card};
+  box-shadow: ${({ $plain, theme }) => ($plain ? "none" : theme.shadow.card)};
 `;
 
 const Grid = styled.div`
@@ -51,7 +53,7 @@ const Actions = styled.div`
   margin-top: 12px;
 `;
 
-type FormValues = {
+export type ShipmentFormValues = {
   fromLabel: string;
   toLabel: string;
   distanceKm: string;
@@ -61,6 +63,14 @@ type FormValues = {
   loadingAt: string;
   bodyType: string;
   priceRub: string;
+};
+
+type Props = {
+  shipmentId?: string;
+  initialValues?: ShipmentFormValues;
+  submitLabel?: string;
+  plain?: boolean;
+  onDone?: () => void;
 };
 
 const schema = Yup.object({
@@ -95,7 +105,7 @@ const schema = Yup.object({
     }),
 });
 
-const emptyValues: FormValues = {
+const emptyValues: ShipmentFormValues = {
   fromLabel: "",
   toLabel: "",
   distanceKm: "",
@@ -107,11 +117,32 @@ const emptyValues: FormValues = {
   priceRub: "",
 };
 
-export function CreateShipmentForm() {
+export function shipmentToFormValues(order: OwnedOrder): ShipmentFormValues {
+  return {
+    fromLabel: order.from.label,
+    toLabel: order.to.label,
+    distanceKm: String(order.distanceKm),
+    cargoType: order.cargoType,
+    weightT: String(order.weightT),
+    volumeM3: String(order.volumeM3),
+    loadingAt: order.loadingAt,
+    bodyType: order.bodyType,
+    priceRub: String(order.priceRub),
+  };
+}
+
+export function CreateShipmentForm({
+  shipmentId,
+  initialValues,
+  submitLabel = "Опубликовать",
+  plain = false,
+  onDone,
+}: Props) {
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
   const mutation = useMutation({
-    mutationFn: createShipment,
+    mutationFn: (input: Parameters<typeof createShipment>[0]) =>
+      shipmentId ? updateShipment(shipmentId, input) : createShipment(input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ownedOrdersKey });
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
@@ -119,8 +150,8 @@ export function CreateShipmentForm() {
   });
 
   return (
-    <Formik<FormValues>
-      initialValues={emptyValues}
+    <Formik<ShipmentFormValues>
+      initialValues={initialValues ?? emptyValues}
       validationSchema={schema}
       onSubmit={async (values, helpers) => {
         setFormError(null);
@@ -136,9 +167,17 @@ export function CreateShipmentForm() {
             bodyType: values.bodyType,
             priceRub: Number(values.priceRub),
           });
-          helpers.resetForm();
+          if (!shipmentId) {
+            helpers.resetForm();
+          }
+          onDone?.();
         } catch (error) {
-          setFormError(readApiError(error, "Не удалось добавить перевозку"));
+          setFormError(
+            readApiError(
+              error,
+              shipmentId ? "Не удалось сохранить перевозку" : "Не удалось добавить перевозку",
+            ),
+          );
           helpers.setSubmitting(false);
         }
       }}
@@ -153,7 +192,7 @@ export function CreateShipmentForm() {
         setFieldValue,
         isSubmitting,
       }) => (
-        <Panel as="form" onSubmit={handleSubmit}>
+        <Panel $plain={plain} onSubmit={handleSubmit}>
           <Grid>
             <Field>
               Откуда
@@ -253,7 +292,7 @@ export function CreateShipmentForm() {
           {formError ? <ErrorText>{formError}</ErrorText> : null}
           <Actions>
             <Button type="primary" htmlType="submit" loading={isSubmitting}>
-              Опубликовать
+              {submitLabel}
             </Button>
           </Actions>
         </Panel>

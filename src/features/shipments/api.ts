@@ -4,14 +4,28 @@ import type {
   CreateShipmentInput,
   MyResponse,
   OwnedOrder,
+  ResponseNoticeList,
 } from "./types";
 
 export const myResponsesKey = ["responses", "mine"] as const;
 export const ownedOrdersKey = ["shipments", "mine"] as const;
+export const responseNoticesKey = ["responses", "notices"] as const;
 
 export async function createShipment(input: CreateShipmentInput): Promise<Order> {
   const { data } = await apiClient.post<Order>("/orders", input);
   return data;
+}
+
+export async function updateShipment(
+  id: string,
+  input: CreateShipmentInput,
+): Promise<Order> {
+  const { data } = await apiClient.patch<Order>(`/orders/${id}`, input);
+  return data;
+}
+
+export async function cancelShipment(id: string): Promise<void> {
+  await apiClient.delete(`/orders/${id}`);
 }
 
 export async function fetchOwnedOrders(): Promise<OwnedOrder[]> {
@@ -36,4 +50,13 @@ export async function acceptResponse(
   responseId: string,
 ): Promise<void> {
   await apiClient.post(`/orders/${orderId}/responses/${responseId}/accept`);
+}
+
+export async function fetchResponseNotices(): Promise<ResponseNoticeList> {
+  const { data } = await apiClient.get<ResponseNoticeList>("/orders/response-notices");
+  return data;
+}
+
+export async function markOrderNoticesRead(orderId: string): Promise<void> {
+  await apiClient.post(`/orders/response-notices/order/${orderId}/read`);
 }
