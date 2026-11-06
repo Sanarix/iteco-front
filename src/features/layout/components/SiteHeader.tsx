@@ -3,7 +3,7 @@
 import { CloseOutlined, DownOutlined, MenuOutlined } from "@ant-design/icons";
 import { Dropdown } from "antd";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { NotificationBell } from "@/features/alerts/components/NotificationBell";
@@ -264,10 +264,13 @@ export function SiteHeader() {
   const { logout } = useAuthSession();
   const [open, setOpen] = useState(false);
   const ready = isFetched && !isLoading;
+  const searchParams = useSearchParams();
   const ordersActive = pathname.startsWith("/orders");
   const aboutActive = pathname.startsWith("/about");
   const accountActive = pathname.startsWith("/account");
   const settingsActive = pathname.startsWith("/settings");
+  const chatsActive = accountActive && searchParams.get("tab") === "chats";
+  const shipmentsActive = accountActive && !chatsActive;
 
   useEffect(() => {
     setOpen(false);
@@ -315,6 +318,11 @@ export function SiteHeader() {
               <>
                 <Dropdown
                   menu={{
+                    selectedKeys: [
+                      settingsActive ? "settings" : "",
+                      shipmentsActive ? "account" : "",
+                      chatsActive ? "chats" : "",
+                    ].filter(Boolean),
                     items: [
                       {
                         key: "settings",
@@ -323,6 +331,10 @@ export function SiteHeader() {
                       {
                         key: "account",
                         label: <Link href="/account">Мои перевозки</Link>,
+                      },
+                      {
+                        key: "chats",
+                        label: <Link href="/account?tab=chats">Чаты</Link>,
                       },
                     ],
                   }}
@@ -370,11 +382,14 @@ export function SiteHeader() {
             {ready && user ? (
               <>
                 <MenuSection>Личный кабинет</MenuSection>
-                <MenuLink href="/settings" $active={settingsActive}>
+                <MenuLink href="/settings" $active={settingsActive} onClick={close}>
                   Настройки
                 </MenuLink>
-                <MenuLink href="/account" $active={accountActive}>
+                <MenuLink href="/account" $active={shipmentsActive} onClick={close}>
                   Мои перевозки
+                </MenuLink>
+                <MenuLink href="/account?tab=chats" $active={chatsActive} onClick={close}>
+                  Чаты
                 </MenuLink>
               </>
             ) : null}

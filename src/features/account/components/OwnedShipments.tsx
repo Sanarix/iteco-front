@@ -8,6 +8,7 @@ import {
   CreateShipmentForm,
   shipmentToFormValues,
 } from "@/features/account/components/CreateShipmentForm";
+import { OrderChatButton } from "@/features/account/components/OrderChatButton";
 import { readApiError } from "@/features/auth/api/authApi";
 import {
   acceptResponse,
@@ -139,6 +140,9 @@ function ShipmentCard({ order, focused }: { order: OwnedOrder; focused: boolean 
               <Button size="small" onClick={() => setEditing(true)}>
                 Изменить
               </Button>
+            ) : null}
+            {order.status === "assigned" ? (
+              <OrderChatButton orderId={order.id} label="Связь с перевозчиком" />
             ) : null}
             <Popconfirm
               title="Удалить перевозку?"

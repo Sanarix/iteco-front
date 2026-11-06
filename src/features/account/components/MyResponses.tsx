@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
+import { OrderChatButton } from "@/features/account/components/OrderChatButton";
 import { fetchMyResponses, myResponsesKey } from "@/features/shipments/api";
 import { responseStatusLabel, type MyResponse } from "@/features/shipments/types";
 import { formatOrderNumber, formatPrice } from "@/shared/utils/formatOrder";
@@ -31,6 +32,10 @@ const Meta = styled.div`
   margin-top: 4px;
   font-size: 13px;
   color: ${({ theme }) => theme.colors.textSecondary};
+`;
+
+const ChatAction = styled.div`
+  margin-top: 12px;
 `;
 
 function responseCaption(response: MyResponse): { status: string; note?: string } {
@@ -87,6 +92,11 @@ export function MyResponses() {
               {response.priceRub ? ` · ${formatPrice(response.priceRub)}` : ""}
             </Meta>
             {caption.note ? <Meta>{caption.note}</Meta> : null}
+            {response.status === "accepted" && response.orderStatus !== "cancelled" ? (
+              <ChatAction>
+                <OrderChatButton orderId={response.orderId} />
+              </ChatAction>
+            ) : null}
           </Card>
         );
       })}

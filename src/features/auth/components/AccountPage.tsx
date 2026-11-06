@@ -9,6 +9,7 @@ import { fetchNotifications, notificationsKey } from "@/features/alerts/api";
 import { assignmentNoticesKey, fetchAssignmentNotices } from "@/features/shipments/api";
 import { MatchedOrders } from "@/features/alerts/components/MatchedOrders";
 import { MyWatches } from "@/features/alerts/components/MyWatches";
+import { AccountChats } from "@/features/account/components/AccountChats";
 import { CreateShipmentForm } from "@/features/account/components/CreateShipmentForm";
 import { MyResponses } from "@/features/account/components/MyResponses";
 import { OwnedShipments } from "@/features/account/components/OwnedShipments";
@@ -16,11 +17,14 @@ import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { roleLabel } from "@/shared/auth/types";
 
 const Page = styled.main`
+  display: flex;
   flex: 1;
+  flex-direction: column;
   width: 100%;
   max-width: 1280px;
+  min-height: 0;
   margin: 0 auto;
-  padding: 24px 20px 48px;
+  padding: 24px 20px 24px;
   box-sizing: border-box;
 `;
 
@@ -64,10 +68,27 @@ const Stack = styled.div`
   gap: 12px;
 `;
 
-type CarrierTab = "matches" | "watches" | "responses";
+const CabinetTabs = styled(Tabs)`
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  .ant-tabs-content-holder {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ant-tabs-content,
+  .ant-tabs-tabpane-active {
+    height: 100%;
+  }
+`;
+
+type CarrierTab = "matches" | "watches" | "responses" | "chats";
 
 function readTab(value: string | null): CarrierTab {
-  if (value === "watches" || value === "responses") {
+  if (value === "watches" || value === "responses" || value === "chats") {
     return value;
   }
   return "matches";
@@ -112,7 +133,9 @@ export function AccountPage() {
         </div>
       </Header>
 
-      {user.role === "shipper" ? (
+      {user.role === "shipper" && tab === "chats" ? (
+        <AccountChats />
+      ) : user.role === "shipper" ? (
         <>
           <SectionTitle>Мои перевозки</SectionTitle>
           <Stack>
@@ -126,13 +149,16 @@ export function AccountPage() {
           </Stack>
         </>
       ) : (
-        <Tabs
+        <CabinetTabs
           activeKey={tab}
           onChange={(key) => {
             const next = new URLSearchParams(searchParams.toString());
             next.set("tab", key);
             if (key !== "matches") {
               next.delete("order");
+            }
+            if (key !== "chats") {
+              next.delete("chat");
             }
             router.replace(`/account?${next.toString()}`);
           }}
@@ -157,6 +183,11 @@ export function AccountPage() {
                 ? `Отклики (${assignments.data.unread})`
                 : "Отклики",
               children: <MyResponses />,
+            },
+            {
+              key: "chats",
+              label: "Чаты",
+              children: <AccountChats />,
             },
           ]}
         />

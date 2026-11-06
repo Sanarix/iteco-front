@@ -62,6 +62,32 @@ export type AssignmentNoticeList = {
   unread: number;
 };
 
+export type OrderChatMessage = {
+  id: string;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+};
+
+export type OrderChat = {
+  orderId: string;
+  orderNumber: string;
+  fromLabel: string;
+  toLabel: string;
+  peerName: string;
+  messages: OrderChatMessage[];
+};
+
+export type OrderChatSummary = {
+  orderId: string;
+  orderNumber: string;
+  fromLabel: string;
+  toLabel: string;
+  peerName: string;
+  lastMessage: string | null;
+  lastMessageAt: string | null;
+};
+
 export type CreateShipmentInput = {
   fromLabel: string;
   toLabel: string;

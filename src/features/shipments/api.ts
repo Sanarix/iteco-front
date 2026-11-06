@@ -5,6 +5,9 @@ import type {
   MyResponse,
   OwnedOrder,
   AssignmentNoticeList,
+  OrderChat,
+  OrderChatMessage,
+  OrderChatSummary,
   ResponseNoticeList,
 } from "./types";
 
@@ -70,4 +73,30 @@ export async function fetchAssignmentNotices(): Promise<AssignmentNoticeList> {
 
 export async function markAssignmentNoticeRead(id: string): Promise<void> {
   await apiClient.post(`/orders/assignment-notices/${id}/read`);
+}
+
+export const orderChatsKey = ["orders", "chats"] as const;
+
+export async function fetchOrderChats(): Promise<OrderChatSummary[]> {
+  const { data } = await apiClient.get<OrderChatSummary[]>("/orders/chats");
+  return data;
+}
+
+export function orderChatKey(orderId: string) {
+  return ["orders", orderId, "messages"] as const;
+}
+
+export async function fetchOrderChat(orderId: string): Promise<OrderChat> {
+  const { data } = await apiClient.get<OrderChat>(`/orders/${orderId}/messages`);
+  return data;
+}
+
+export async function sendOrderMessage(
+  orderId: string,
+  body: string,
+): Promise<OrderChatMessage> {
+  const { data } = await apiClient.post<OrderChatMessage>(`/orders/${orderId}/messages`, {
+    body,
+  });
+  return data;
 }

@@ -10,6 +10,7 @@ import {
   markNotificationRead,
   notificationsKey,
 } from "@/features/alerts/api";
+import { OrderChatButton } from "@/features/account/components/OrderChatButton";
 import { readApiError } from "@/features/auth/api/authApi";
 import { RespondButton } from "@/features/orders/components/RespondButton";
 import { orderStatusLabel } from "@/features/shipments/types";
@@ -79,6 +80,13 @@ const Closed = styled.span`
   font-size: 13px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.textSecondary};
+`;
+
+const ClosedRow = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
 `;
 
 type Props = {
@@ -184,15 +192,20 @@ export function MatchedOrders({ focusOrderId }: Props) {
                 variant="card"
               />
             ) : (
-              <Closed>
-                {item.status === "cancelled"
-                  ? "Перевозка снята"
-                  : item.status === "assigned" && item.chosen
-                    ? "Вас выбрали"
-                    : item.status === "assigned"
-                      ? "Выбрали другого перевозчика"
-                      : orderStatusLabel[item.status]}
-              </Closed>
+              <ClosedRow>
+                <Closed>
+                  {item.status === "cancelled"
+                    ? "Перевозка снята"
+                    : item.status === "assigned" && item.chosen
+                      ? "Вас выбрали"
+                      : item.status === "assigned"
+                        ? "Выбрали другого перевозчика"
+                        : orderStatusLabel[item.status]}
+                </Closed>
+                {item.status === "assigned" && item.chosen ? (
+                  <OrderChatButton orderId={item.orderId} />
+                ) : null}
+              </ClosedRow>
             )}
           </Footer>
         </Card>
