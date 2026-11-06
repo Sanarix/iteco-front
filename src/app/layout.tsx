@@ -9,8 +9,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "ITECO — заказы на перевозку",
-  description: "Поиск заказов для транспортной компании (тестовое задание)",
+  title: "Intensco — агрегатор перевозок",
+  description:
+    "Intensco — агрегатор грузоперевозок. Помогаем отправителю и перевозчику договориться об условиях рейса.",
 };
 
 export default function RootLayout({

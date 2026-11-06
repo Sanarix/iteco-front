@@ -85,7 +85,7 @@ export function AccountPage() {
           </Meta>
         </div>
         <Actions>
-          <Button onClick={() => router.push("/")}>К заказам</Button>
+          <Button href="/orders">К заказам</Button>
           <Button type="text" onClick={logout}>
             Выйти
           </Button>

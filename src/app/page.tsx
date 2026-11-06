@@ -1,12 +1,14 @@
-import { Suspense } from "react";
-import { OrdersPage } from "@/features/orders/components/OrdersPage";
+import type { Metadata } from "next";
+import { LandingPage } from "@/features/landing/components/LandingPage";
 
 export const instant = false;
 
+export const metadata: Metadata = {
+  title: "Intensco — агрегатор перевозок",
+  description:
+    "Intensco — агрегатор грузоперевозок. Помогаем отправителю и перевозчику договориться об условиях рейса.",
+};
+
 export default function Home() {
-  return (
-    <Suspense fallback={null}>
-      <OrdersPage />
-    </Suspense>
-  );
+  return <LandingPage />;
 }

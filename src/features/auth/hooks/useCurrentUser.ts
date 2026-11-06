@@ -32,7 +32,7 @@ export function useAuthSession() {
   const saveSession = (token: string, user: AuthUser) => {
     setToken(token);
     queryClient.setQueryData(currentUserKey, user);
-    router.push("/");
+    router.push("/orders");
   };
 
   const logout = () => {

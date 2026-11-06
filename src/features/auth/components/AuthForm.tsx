@@ -111,7 +111,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   useEffect(() => {
     if (currentUser) {
-      router.replace("/");
+      router.replace("/orders");
     }
   }, [currentUser, router]);
 
