@@ -14,11 +14,14 @@ import {
 import type { ShipmentNotification } from "@/features/alerts/types";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import {
+  assignmentNoticesKey,
+  fetchAssignmentNotices,
   fetchResponseNotices,
+  markAssignmentNoticeRead,
   markOrderNoticesRead,
   responseNoticesKey,
 } from "@/features/shipments/api";
-import type { ResponseNotice } from "@/features/shipments/types";
+import type { AssignmentNotice, ResponseNotice } from "@/features/shipments/types";
 import { formatOrderNumber, formatPrice } from "@/shared/utils/formatOrder";
 
 const BellButton = styled.button`
@@ -102,6 +105,12 @@ export function NotificationBell() {
     queryFn: fetchNotifications,
     enabled: isCarrier,
   });
+  const assignmentQuery = useQuery({
+    queryKey: assignmentNoticesKey,
+    queryFn: fetchAssignmentNotices,
+    enabled: isCarrier,
+    refetchInterval: 20_000,
+  });
   const shipperQuery = useQuery({
     queryKey: responseNoticesKey,
     queryFn: fetchResponseNotices,
@@ -113,8 +122,13 @@ export function NotificationBell() {
     return null;
   }
 
-  const unread = (isShipper ? shipperQuery.data?.unread : carrierQuery.data?.unread) ?? 0;
-  const loading = isShipper ? shipperQuery.isLoading : carrierQuery.isLoading;
+  const assignmentUnread = assignmentQuery.data?.unread ?? 0;
+  const unread =
+    (isShipper ? shipperQuery.data?.unread : (carrierQuery.data?.unread ?? 0) + assignmentUnread) ??
+    0;
+  const loading = isShipper
+    ? shipperQuery.isLoading
+    : carrierQuery.isLoading || assignmentQuery.isLoading;
 
   const openCarrierOrder = (item: ShipmentNotification) => {
     setOpen(false);
@@ -126,6 +140,16 @@ export function NotificationBell() {
     router.push(`/account?tab=matches&order=${item.orderId}`);
   };
 
+  const openAssignment = (item: AssignmentNotice) => {
+    setOpen(false);
+    if (!item.readAt) {
+      void markAssignmentNoticeRead(item.id).finally(() => {
+        void queryClient.invalidateQueries({ queryKey: assignmentNoticesKey });
+      });
+    }
+    router.push("/account?tab=responses");
+  };
+
   const openShipperOrder = (item: ResponseNotice) => {
     setOpen(false);
     void markOrderNoticesRead(item.orderId).finally(() => {
@@ -135,16 +159,36 @@ export function NotificationBell() {
   };
 
   const carrierItems = carrierQuery.data?.items ?? [];
+  const assignmentItems = assignmentQuery.data?.items ?? [];
   const shipperItems = shipperQuery.data?.items ?? [];
+  const carrierEmpty = carrierItems.length === 0 && assignmentItems.length === 0;
 
   const content = (
     <Panel>
-      <Head>{isShipper ? "Отклики на перевозки" : "Заявки по подпискам"}</Head>
+      <Head>{isShipper ? "Отклики на перевозки" : "Уведомления"}</Head>
       {loading ? <Empty>Загружаем…</Empty> : null}
-      {!loading && (isShipper ? shipperItems.length === 0 : carrierItems.length === 0) ? (
+      {!loading && (isShipper ? shipperItems.length === 0 : carrierEmpty) ? (
         <Empty>
-          {isShipper ? "Пока нет откликов." : "Пока нет заявок по вашим условиям."}
+          {isShipper ? "Пока нет откликов." : "Пока нет уведомлений."}
         </Empty>
+      ) : null}
+      {isCarrier && assignmentItems.length > 0 ? (
+        <List>
+          {assignmentItems.slice(0, 8).map((item) => (
+            <Item
+              key={item.id}
+              type="button"
+              $unread={!item.readAt}
+              onClick={() => openAssignment(item)}
+            >
+              <ItemTitle>Вас выбрали</ItemTitle>
+              <ItemMeta>
+                {item.fromLabel} — {item.toLabel}
+                {` · ${formatPrice(item.priceRub)}`}
+              </ItemMeta>
+            </Item>
+          ))}
+        </List>
       ) : null}
       {isShipper && shipperItems.length > 0 ? (
         <List>

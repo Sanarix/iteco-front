@@ -12,10 +12,11 @@ const List = styled.div`
   gap: 12px;
 `;
 
-const Card = styled.article<{ $inactive?: boolean }>`
+const Card = styled.article<{ $inactive?: boolean; $chosen?: boolean }>`
   padding: 16px 20px;
   background: ${({ theme }) => theme.colors.surface};
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  border: 1px solid
+    ${({ $chosen, theme }) => ($chosen ? theme.colors.accentBlue : theme.colors.border)};
   border-radius: ${({ theme }) => theme.radius.md};
   box-shadow: ${({ theme }) => theme.shadow.card};
   opacity: ${({ $inactive }) => ($inactive ? 0.72 : 1)};
@@ -42,6 +43,15 @@ function responseCaption(response: MyResponse): { status: string; note?: string 
           : "Заявка неактивна и скрыта из заказов.",
     };
   }
+  if (response.status === "accepted") {
+    return {
+      status: "Вас выбрали",
+      note: "Грузоотправитель одобрил ваш отклик. Этот груз повезёте вы.",
+    };
+  }
+  if (response.status === "declined" && response.orderStatus === "assigned") {
+    return { status: "Выбрали другого перевозчика" };
+  }
   return { status: responseStatusLabel[response.status] };
 }
 
@@ -64,7 +74,11 @@ export function MyResponses() {
       {query.data.map((response) => {
         const caption = responseCaption(response);
         return (
-          <Card key={response.id} $inactive={response.orderStatus === "cancelled"}>
+          <Card
+            key={response.id}
+            $inactive={response.orderStatus === "cancelled"}
+            $chosen={response.status === "accepted" && response.orderStatus !== "cancelled"}
+          >
             <Title>
               {response.fromLabel} — {response.toLabel}
             </Title>

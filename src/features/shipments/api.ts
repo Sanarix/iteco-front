@@ -4,12 +4,14 @@ import type {
   CreateShipmentInput,
   MyResponse,
   OwnedOrder,
+  AssignmentNoticeList,
   ResponseNoticeList,
 } from "./types";
 
 export const myResponsesKey = ["responses", "mine"] as const;
 export const ownedOrdersKey = ["shipments", "mine"] as const;
 export const responseNoticesKey = ["responses", "notices"] as const;
+export const assignmentNoticesKey = ["responses", "assignments"] as const;
 
 export async function createShipment(input: CreateShipmentInput): Promise<Order> {
   const { data } = await apiClient.post<Order>("/orders", input);
@@ -59,4 +61,13 @@ export async function fetchResponseNotices(): Promise<ResponseNoticeList> {
 
 export async function markOrderNoticesRead(orderId: string): Promise<void> {
   await apiClient.post(`/orders/response-notices/order/${orderId}/read`);
+}
+
+export async function fetchAssignmentNotices(): Promise<AssignmentNoticeList> {
+  const { data } = await apiClient.get<AssignmentNoticeList>("/orders/assignment-notices");
+  return data;
+}
+
+export async function markAssignmentNoticeRead(id: string): Promise<void> {
+  await apiClient.post(`/orders/assignment-notices/${id}/read`);
 }

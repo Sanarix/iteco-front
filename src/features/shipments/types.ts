@@ -46,6 +46,22 @@ export type ResponseNoticeList = {
   unread: number;
 };
 
+export type AssignmentNotice = {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  fromLabel: string;
+  toLabel: string;
+  priceRub: number;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export type AssignmentNoticeList = {
+  items: AssignmentNotice[];
+  unread: number;
+};
+
 export type CreateShipmentInput = {
   fromLabel: string;
   toLabel: string;

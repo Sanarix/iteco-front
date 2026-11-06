@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { fetchNotifications, notificationsKey } from "@/features/alerts/api";
+import { assignmentNoticesKey, fetchAssignmentNotices } from "@/features/shipments/api";
 import { MatchedOrders } from "@/features/alerts/components/MatchedOrders";
 import { MyWatches } from "@/features/alerts/components/MyWatches";
 import { CreateShipmentForm } from "@/features/account/components/CreateShipmentForm";
@@ -83,6 +84,12 @@ export function AccountPage() {
     queryFn: fetchNotifications,
     enabled: user?.role === "carrier",
   });
+  const assignments = useQuery({
+    queryKey: assignmentNoticesKey,
+    queryFn: fetchAssignmentNotices,
+    enabled: user?.role === "carrier",
+    refetchInterval: 20_000,
+  });
 
   useEffect(() => {
     if (isFetched && !user) {
@@ -146,7 +153,9 @@ export function AccountPage() {
             },
             {
               key: "responses",
-              label: "Отклики",
+              label: assignments.data?.unread
+                ? `Отклики (${assignments.data.unread})`
+                : "Отклики",
               children: <MyResponses />,
             },
           ]}

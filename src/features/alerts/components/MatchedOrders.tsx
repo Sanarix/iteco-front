@@ -187,7 +187,11 @@ export function MatchedOrders({ focusOrderId }: Props) {
               <Closed>
                 {item.status === "cancelled"
                   ? "Перевозка снята"
-                  : orderStatusLabel[item.status]}
+                  : item.status === "assigned" && item.chosen
+                    ? "Вас выбрали"
+                    : item.status === "assigned"
+                      ? "Выбрали другого перевозчика"
+                      : orderStatusLabel[item.status]}
               </Closed>
             )}
           </Footer>

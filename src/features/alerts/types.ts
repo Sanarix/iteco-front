@@ -44,6 +44,7 @@ export type ShipmentNotification = {
   volumeM3: number;
   distanceKm: number;
   status: "open" | "assigned" | "cancelled";
+  chosen: boolean;
   readAt: string | null;
   createdAt: string;
 };
