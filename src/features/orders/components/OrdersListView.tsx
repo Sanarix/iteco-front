@@ -1,11 +1,12 @@
 "use client";
 
-import { Empty, Spin } from "antd";
+import { Spin } from "antd";
 import { Virtuoso } from "react-virtuoso";
 import styled from "styled-components";
 import { useEndReachedLoadMore } from "@/features/orders/hooks/useEndReachedLoadMore";
 import type { Order } from "@/shared/types/order";
 import { OrderListRow } from "./OrderListRow";
+import { OrdersEmpty } from "./OrdersEmpty";
 
 const ListWrap = styled.div`
   min-height: 420px;
@@ -51,7 +52,7 @@ export function OrdersListView({
   }
 
   if (orders.length === 0) {
-    return <Empty description="Заказы не найдены" />;
+    return <OrdersEmpty />;
   }
 
   return (

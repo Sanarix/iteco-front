@@ -1,13 +1,17 @@
 "use client";
 
-import { Button } from "antd";
-import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { Button, Tabs } from "antd";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { fetchNotifications, notificationsKey } from "@/features/alerts/api";
+import { MatchedOrders } from "@/features/alerts/components/MatchedOrders";
+import { MyWatches } from "@/features/alerts/components/MyWatches";
 import { CreateShipmentForm } from "@/features/account/components/CreateShipmentForm";
 import { MyResponses } from "@/features/account/components/MyResponses";
 import { OwnedShipments } from "@/features/account/components/OwnedShipments";
-import { useAuthSession, useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { roleLabel } from "@/shared/auth/types";
 
 const Page = styled.main`
@@ -59,11 +63,26 @@ const Stack = styled.div`
   gap: 12px;
 `;
 
+type CarrierTab = "matches" | "watches" | "responses";
+
+function readTab(value: string | null): CarrierTab {
+  if (value === "watches" || value === "responses") {
+    return value;
+  }
+  return "matches";
+}
+
 export function AccountPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: user, isFetched } = useCurrentUser();
-  const { logout } = useAuthSession();
   const [showForm, setShowForm] = useState(false);
+  const tab = readTab(searchParams.get("tab"));
+  const notes = useQuery({
+    queryKey: notificationsKey,
+    queryFn: fetchNotifications,
+    enabled: user?.role === "carrier",
+  });
 
   useEffect(() => {
     if (isFetched && !user) {
@@ -84,12 +103,6 @@ export function AccountPage() {
             {roleLabel[user.role]} · {user.email}
           </Meta>
         </div>
-        <Actions>
-          <Button href="/orders">К заказам</Button>
-          <Button type="text" onClick={logout}>
-            Выйти
-          </Button>
-        </Actions>
       </Header>
 
       {user.role === "shipper" ? (
@@ -106,10 +119,38 @@ export function AccountPage() {
           </Stack>
         </>
       ) : (
-        <>
-          <SectionTitle>Мои отклики</SectionTitle>
-          <MyResponses />
-        </>
+        <Tabs
+          activeKey={tab}
+          onChange={(key) => {
+            const next = new URLSearchParams(searchParams.toString());
+            next.set("tab", key);
+            if (key !== "matches") {
+              next.delete("order");
+            }
+            router.replace(`/account?${next.toString()}`);
+          }}
+          items={[
+            {
+              key: "matches",
+              label: notes.data?.unread
+                ? `Заявки (${notes.data.unread})`
+                : "Заявки",
+              children: (
+                <MatchedOrders focusOrderId={searchParams.get("order")} />
+              ),
+            },
+            {
+              key: "watches",
+              label: "Подписки",
+              children: <MyWatches />,
+            },
+            {
+              key: "responses",
+              label: "Отклики",
+              children: <MyResponses />,
+            },
+          ]}
+        />
       )}
     </Page>
   );

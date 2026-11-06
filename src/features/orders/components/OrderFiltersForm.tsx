@@ -11,6 +11,7 @@ import {
   resetFilters,
 } from "@/features/orders/store/ordersUiSlice";
 import { emptyOrderFilters, type OrderFilters } from "@/shared/types/order";
+import { WatchButton } from "@/features/alerts/components/WatchButton";
 import { filterSchema } from "@/features/orders/validation/filterSchema";
 
 const Panel = styled.section`
@@ -199,6 +200,14 @@ export function OrderFiltersForm() {
                 />
               </Field>
             </RouteRow>
+            <WatchButton
+              defaults={{
+                from: values.from,
+                to: values.to,
+                loadingDate: values.loadingDate,
+                distanceMax: values.distanceMax,
+              }}
+            />
           </Panel>
         );
       }}

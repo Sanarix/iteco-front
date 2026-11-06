@@ -76,6 +76,10 @@ export function RespondButton({ orderId, orderNumber, variant = "list" }: Props)
     },
   });
 
+  if (user?.role === "shipper") {
+    return null;
+  }
+
   const handleClick = () => {
     if (!user) {
       message.info("Войдите, чтобы откликнуться");

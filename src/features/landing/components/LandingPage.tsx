@@ -8,46 +8,10 @@ import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 
 const Page = styled.div`
   width: 100%;
-  max-width: 1120px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 20px 20px 64px;
+  padding: 24px 20px 64px;
   box-sizing: border-box;
-`;
-
-const Header = styled.header`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-  margin-bottom: 28px;
-`;
-
-const Brand = styled.div`
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: ${({ theme }) => theme.colors.text};
-`;
-
-const Nav = styled.nav`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const TextLink = styled.a`
-  margin-right: 4px;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: ${({ theme }) => theme.colors.textSecondary};
-  text-decoration: none;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text};
-  }
 `;
 
 const Hero = styled.section`
@@ -212,17 +176,6 @@ export function LandingPage() {
 
   return (
     <Page>
-      <Header>
-        <Brand>Intensco</Brand>
-        <Nav>
-          <TextLink href="#about">О компании</TextLink>
-          <Button href="/login">Войти</Button>
-          <Button type="primary" href="/register">
-            Регистрация
-          </Button>
-        </Nav>
-      </Header>
-
       <Hero>
         <div>
           <Kicker>Агрегатор грузоперевозок</Kicker>

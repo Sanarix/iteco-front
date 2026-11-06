@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { AppFrame } from "@/features/layout/components/AppFrame";
 import { AppProviders } from "@/providers/AppProviders";
 import "./globals.css";
 
@@ -22,7 +23,9 @@ export default function RootLayout({
   return (
     <html lang="ru">
       <body className={inter.className}>
-        <AppProviders>{children}</AppProviders>
+        <AppProviders>
+          <AppFrame>{children}</AppFrame>
+        </AppProviders>
       </body>
     </html>
   );

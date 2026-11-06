@@ -19,7 +19,7 @@ const Page = styled.main`
 
 const StickyHeader = styled.header`
   position: sticky;
-  top: 0;
+  top: var(--site-header-height);
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -27,6 +27,13 @@ const StickyHeader = styled.header`
   margin: -24px -20px 0;
   padding: 24px 20px 20px;
   background: ${({ theme }) => theme.colors.pageBg};
+`;
+
+const Title = styled.h1`
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text};
 `;
 
 const Content = styled.div`
@@ -54,8 +61,9 @@ export function OrdersPage() {
   return (
     <Page>
       <StickyHeader>
-        <OrdersToolbar total={total} />
+        <Title>Заказы на перевозку</Title>
         <OrderFiltersForm />
+        <OrdersToolbar total={total} />
       </StickyHeader>
       <Content>
         {isError ? (

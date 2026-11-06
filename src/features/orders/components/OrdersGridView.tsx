@@ -1,6 +1,6 @@
 "use client";
 
-import { Empty, Spin } from "antd";
+import { Spin } from "antd";
 import { memo, useMemo } from "react";
 import { Virtuoso } from "react-virtuoso";
 import styled from "styled-components";
@@ -8,6 +8,7 @@ import { useEndReachedLoadMore } from "@/features/orders/hooks/useEndReachedLoad
 import { chunkOrders } from "@/features/orders/utils/chunkOrders";
 import type { Order } from "@/shared/types/order";
 import { OrderCard } from "./OrderCard";
+import { OrdersEmpty } from "./OrdersEmpty";
 
 const GridWrap = styled.div`
   min-height: 420px;
@@ -72,7 +73,7 @@ export function OrdersGridView({
   }
 
   if (orders.length === 0) {
-    return <Empty description="Заказы не найдены" />;
+    return <OrdersEmpty />;
   }
 
   return (
